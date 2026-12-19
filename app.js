@@ -2,7 +2,7 @@
 const svgI = p => `<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
 const IC = {x:svgI('<path d="M18 6 6 18M6 6l12 12"/>'), plus:svgI('<path d="M12 5v14M5 12h14"/>'),
   left:svgI('<path d="m15 18-6-6 6-6"/>'), right:svgI('<path d="m9 18 6-6-6-6"/>'),
-  back:svgI('<path d="M10 5a2 2 0 0 0-1.34.52l-6.33 5.74a1 1 0 0 0 0 1.48l6.33 5.74A2 2 0 0 0 10 19h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2z"/><path d="m12 9 6 6M18 9l-6 6"/>'),
+  ok:svgI('<path d="M5 12.5 10 17.5 19 7"/>'), back:svgI('<path d="M10 5a2 2 0 0 0-1.34.52l-6.33 5.74a1 1 0 0 0 0 1.48l6.33 5.74A2 2 0 0 0 10 19h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2z"/><path d="m12 9 6 6M18 9l-6 6"/>'),
   repeat:svgI('<path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/>')};
 /* ================= settings ================= */
 const DEFAULT_CATS = [
@@ -204,8 +204,8 @@ function newUserDialog(){
     <form id="nuForm" autocomplete="off">
       <label for="nuName">Name</label><input type="text" id="nuName" maxlength="20" required>
       <div class="row2">
-        <div><label for="nuPin">PIN (4 digits)</label><input type="password" id="nuPin" inputmode="numeric" maxlength="4"></div>
-        <div><label for="nuPin2">PIN again</label><input type="password" id="nuPin2" inputmode="numeric" maxlength="4"></div>
+        <div><label for="nuPin">PIN (4 to 6 digits)</label><input type="password" id="nuPin" inputmode="numeric" maxlength="6"></div>
+        <div><label for="nuPin2">PIN again</label><input type="password" id="nuPin2" inputmode="numeric" maxlength="6"></div>
       </div>
       <label for="nuBudget">Monthly budget (${CURRENCY}), optional</label><input type="number" id="nuBudget" min="0" step="1" placeholder="e.g. 3000">
       <p class="muted" style="font-size:15px;margin:16px 0 0">Everything is saved only on this device. If you forget your PIN, your data can't be recovered.</p>
@@ -218,8 +218,7 @@ function newUserDialog(){
     const name = $("#nuName").value.trim(), pin = $("#nuPin").value, pin2 = $("#nuPin2").value;
     if (!name) return $("#nuErr").textContent = "Enter a name.";
     if (users.some(u => u.name.toLowerCase() === name.toLowerCase())) return $("#nuErr").textContent = "Someone already uses that name.";
-    if (!/^\d{4}$/.test(pin)) return $("#nuErr").textContent = "The PIN must be 4 digits.";
-    if (weakPin(pin)) return $("#nuErr").textContent = WEAK_MSG;
+    if (!/^\d{4,6}$/.test(pin)) return $("#nuErr").textContent = "The PIN must be 4 to 6 digits.";
     if (pin !== pin2) return $("#nuErr").textContent = "The two PINs don't match.";
     const salt = uid(), u = {id:uid(), name, salt, pin:await hashPin(pin, salt), color:USER_COLORS.find(c => !users.some(x => x.color === c)) || USER_COLORS[0]};
     users.push(u); store.set("sb:users", users);
@@ -229,9 +228,6 @@ function newUserDialog(){
   };
 }
 /* PIN pad. By default it unlocks the account; with {remove:true} the right PIN confirms deleting it */
-/* PINs anyone would try first are refused: 1234, 0000, 1111, 2580 (down the middle of the pad), years like 1990-2029 */
-const weakPin = p => /^(\d)\1{3}$/.test(p) || "0123456789".includes(p) || "9876543210".includes(p) || ["2580", "0852", "1212", "1122", "6969", "1004", "2000", "1313", "4321"].includes(p) || /^(19[5-9]\d|20[0-2]\d)$/.test(p);
-const WEAK_MSG = "That PIN is too easy to guess, like 1234, 0000 or a year. Pick a less obvious one.";
 /* after 5 wrong PINs in a row the pad waits 30 s, then 1, 2, 4 ... up to 15 minutes; kept across reloads */
 const pinLock = {
   all(){ const v = store.get("sb:pinlock", {}); return v && typeof v === "object" ? v : {}; },
@@ -247,9 +243,22 @@ function pinDialog(u, opt = {}){
   openDlg(`<div class="d-head"><span class="avatar" style="width:40px;height:40px;font-size:17px;background:${u.color};--c:${u.color}">${esc([...u.name][0].toUpperCase())}</span><h2>${opt.remove ? `Remove ${esc(u.name)}?` : esc(u.name)}</h2><button class="x" aria-label="Close">${IC.x}</button></div>
     ${opt.remove ? `<p class="pin-warn">This permanently deletes ${esc(u.name)}'s purchases, goals and categories from this device. It can't be undone.</p>` : ""}
     <p class="muted" style="text-align:center;margin:16px 0 0">${opt.remove ? `Enter ${esc(u.name)}'s PIN to confirm` : "Enter your PIN"}</p>
-    <div class="pin-dots" id="dots" aria-live="polite"><i></i><i></i><i></i><i></i></div><p class="pin-warn" id="pinWait" role="alert" hidden></p>
-    <div class="pad" id="pad">${[1,2,3,4,5,6,7,8,9].map(n => `<button data-k="${n}">${n}</button>`).join("")}<span></span><button data-k="0">0</button><button data-k="back" aria-label="Delete">${IC.back}</button></div>`);
-  const dots = () => $("#dots").querySelectorAll("i").forEach((d, i) => d.classList.toggle("on", i < pin.length));
+    <div class="pin-dots" id="dots" role="status" aria-label="No digits entered"></div><p class="pin-warn" id="pinWait" role="alert" hidden></p>
+    <div class="pad" id="pad">${[1,2,3,4,5,6,7,8,9].map(n => `<button data-k="${n}">${n}</button>`).join("")}<button data-k="ok" class="pad-ok" aria-label="Unlock">${IC.ok}</button><button data-k="0">0</button><button data-k="back" aria-label="Delete">${IC.back}</button></div>`);
+  /* one dot per digit typed, never a row of empty slots, so the PIN's length stays secret.
+     a new dot fades and grows in; a deleted one fades out; the rest glide to stay centred */
+  const dots = () => {
+    const box = $("#dots"); if (!box) return;
+    const live = [...box.querySelectorAll("i:not(.out)")], fresh = [];
+    while (live.length < pin.length){ const d = document.createElement("i"); box.append(d); live.push(d); fresh.push(d); }
+    while (live.length > pin.length){ const d = live.pop(); d.classList.remove("on"); d.classList.add("out");
+      const gone = () => d.remove(); d.addEventListener("transitionend", gone, {once:true}); setTimeout(gone, 400); }
+    live.forEach((d, i) => d.style.setProperty("--x", (i - (live.length - 1) / 2) * 24 + "px"));
+    if (fresh.length) box.getBoundingClientRect();   // let new dots start small and clear, at their own spot
+    live.forEach(d => d.classList.add("on"));
+    box.setAttribute("aria-label", pin.length ? `${pin.length} digit${pin.length > 1 ? "s" : ""} entered` : "No digits entered");
+  };
+  const shake = () => { const d = $("#dots"); d.classList.remove("shake"); void d.offsetWidth; d.classList.add("shake"); };
   let timer = 0;
   const showWait = () => { const s = pinLock.left(u.id), w = $("#pinWait"); if (!w) return clearInterval(timer);
     w.hidden = !s; w.textContent = s ? `Too many wrong PINs. Try again in ${waitText(s)}.` : ""; if (!s) clearInterval(timer); };
@@ -257,15 +266,15 @@ function pinDialog(u, opt = {}){
   if (pinLock.left(u.id)) startWait();
   const press = async k => {
     if (pinLock.left(u.id)){ pin = ""; dots(); return startWait(); }
-    if (k === "back") pin = pin.slice(0, -1); else if (pin.length < 4) pin += k;
-    dots();
-    if (pin.length === 4){
-      if (await hashPin(pin, u.salt) === u.pin){ pinLock.ok(u.id); clearInterval(timer); closeDlg(); onOk(); }
-      else { pinLock.fail(u.id); if (pinLock.left(u.id)) startWait(); const d = $("#dots"); d.classList.remove("shake"); void d.offsetWidth; d.classList.add("shake"); pin = ""; setTimeout(dots, 300); }
-    }
+    if (k === "back"){ pin = pin.slice(0, -1); return dots(); }
+    if (k !== "ok"){ if (pin.length < 6){ pin += k; dots(); } return; }
+    if (pin.length < 4) return shake();   // too short to be anyone's PIN: not counted as a wrong try
+    const tried = pin;
+    if (await hashPin(tried, u.salt) === u.pin){ pinLock.ok(u.id); clearInterval(timer); closeDlg(); onOk(); }
+    else { pinLock.fail(u.id); if (pinLock.left(u.id)) startWait(); shake(); pin = ""; setTimeout(dots, 300); }
   };
   $("#pad").onclick = e => { const k = e.target.closest("button")?.dataset.k; if (k) press(k); };
-  $("#dlg").onkeydown = e => { if (/^\d$/.test(e.key)){ e.preventDefault(); press(e.key); } else if (e.key === "Backspace"){ e.preventDefault(); press("back"); } };   // preventDefault: the digit must not land in the purchase box after unlocking
+  $("#dlg").onkeydown = e => { if (/^\d$/.test(e.key)){ e.preventDefault(); press(e.key); } else if (e.key === "Backspace"){ e.preventDefault(); press("back"); } else if (e.key === "Enter"){ e.preventDefault(); press("ok"); } };   // preventDefault: the digit must not land in the purchase box after unlocking
 }
 function removeUser(u){
   localStorage.removeItem("sb:data:" + u.id); localStorage.removeItem("sb:badges:" + u.id); pinLock.ok(u.id);
@@ -1583,17 +1592,16 @@ addEventListener("dragover", e => { if (me && e.dataTransfer?.types.includes("Fi
 addEventListener("drop", e => { if (!me) return; const f = e.dataTransfer?.files[0]; if (f){ e.preventDefault(); if (/\.json$/i.test(f.name)) mergeFile(f); else toast("Drop a transfer file (.json) here.", false); } });
 function changePinDialog(){
   openDlg(`<div class="d-head"><h2>Change PIN</h2><button class="x" aria-label="Close">${IC.x}</button></div>
-    <form id="pForm" autocomplete="off"><label for="pOld">Current PIN</label><input type="password" id="pOld" inputmode="numeric" maxlength="4">
-    <div class="row2"><div><label for="pNew">New PIN</label><input type="password" id="pNew" inputmode="numeric" maxlength="4"></div>
-    <div><label for="pNew2">New PIN again</label><input type="password" id="pNew2" inputmode="numeric" maxlength="4"></div></div>
+    <form id="pForm" autocomplete="off"><label for="pOld">Current PIN</label><input type="password" id="pOld" inputmode="numeric" maxlength="6">
+    <div class="row2"><div><label for="pNew">New PIN (4 to 6 digits)</label><input type="password" id="pNew" inputmode="numeric" maxlength="6"></div>
+    <div><label for="pNew2">New PIN again</label><input type="password" id="pNew2" inputmode="numeric" maxlength="6"></div></div>
     <div class="error" id="pErr" role="alert"></div><div class="actions"><button class="primary" type="submit">Save</button></div></form>`);
   $("#pOld").focus();
   $("#pForm").onsubmit = async e => { e.preventDefault();
     if (pinLock.left(me.id)) return $("#pErr").textContent = `Too many wrong PINs. Try again in ${waitText(pinLock.left(me.id))}.`;
     if (await hashPin($("#pOld").value, me.salt) !== me.pin){ pinLock.fail(me.id); return $("#pErr").textContent = "The current PIN is wrong."; }
     pinLock.ok(me.id);
-    if (!/^\d{4}$/.test($("#pNew").value)) return $("#pErr").textContent = "The new PIN must be 4 digits.";
-    if (weakPin($("#pNew").value)) return $("#pErr").textContent = WEAK_MSG;
+    if (!/^\d{4,6}$/.test($("#pNew").value)) return $("#pErr").textContent = "The new PIN must be 4 to 6 digits.";
     if ($("#pNew").value !== $("#pNew2").value) return $("#pErr").textContent = "The new PINs don't match.";
     me.salt = uid(); me.pin = await hashPin($("#pNew").value, me.salt); store.set("sb:users", users); closeDlg(); toast("PIN changed.", false); };
 }
