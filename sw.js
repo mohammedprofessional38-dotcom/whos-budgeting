@@ -1,7 +1,7 @@
 /* Offline support: the app's own files are saved on the device the first time it opens.
    Each launch shows the saved copy straight away and checks for a new VERSION; when one is found,
    app.js switches to it by itself. Change VERSION whenever the app's files change. */
-const VERSION = "wbpro-19";
+const VERSION = "wbpro-20";
 const FILES = ["./", "index.html", "app.js", "theme.js", "model.json", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/icon-maskable-512.png", "icons/apple-touch-icon.png", "icons/favicon-32.png",
   "fonts/alegreya-sans-latin-4d22d5.woff2", "fonts/alegreya-sans-latin-634389.woff2", "fonts/alegreya-sans-latin-ext-3ed042.woff2", "fonts/alegreya-sans-latin-ext-59dba5.woff2", "fonts/alegreya-sans-latin-ext-a10220.woff2", "fonts/alegreya-sans-latin-f8d8d1.woff2", "fonts/noto-kufi-arabic-arabic-0eac78.woff2", "fonts/noto-kufi-arabic-latin-8bb3f6.woff2", "fonts/noto-kufi-arabic-latin-ext-2ce9d6.woff2"];
 

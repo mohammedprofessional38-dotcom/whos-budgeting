@@ -20,6 +20,10 @@ const PALETTE = ["#C06326","#E07A9A","#C97BD6","#9C8CE0","#6FA8DC","#5FC4B8","#7
 const USER_COLORS = ["#C06326","#5C7FD6","#3E9C8A","#B0578F"];
 const MAX_USERS = 4, CURRENCY = "SAR";
 const $ = s => document.querySelector(s);
+/* how wide a thin scrollbar is in this browser (about 10px in Brave and Chrome, 0 where scrollbars float over the page),
+   so the purchase list can tuck it into the card's padding and its amounts line up with the other cards */
+{ const t = document.createElement("div"); t.style.cssText = "position:absolute;top:-99px;width:60px;height:60px;overflow:scroll;scrollbar-width:thin";
+  document.documentElement.appendChild(t); document.documentElement.style.setProperty("--sbw", (t.offsetWidth - t.clientWidth) + "px"); t.remove(); }
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const money = n => Math.round(n * 100) / 100 === Math.round(n) ? Math.round(n).toLocaleString("en") : n.toLocaleString("en", {minimumFractionDigits:2, maximumFractionDigits:2});
 const iso = t => "\u2068" + t + "\u2069";   // keeps an Arabic name from scrambling an English sentence
