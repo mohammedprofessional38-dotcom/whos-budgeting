@@ -2,6 +2,7 @@
   "name": "Who's Budgeting Pro",
   "short_name": "Budgeting Pro",
   "description": "A private budget app for students that sorts your purchases by itself.",
+  "id": "./",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

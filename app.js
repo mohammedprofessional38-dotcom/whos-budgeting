@@ -1454,6 +1454,7 @@ function settingsDialog(){
     <h3>Your categories</h3>
     <ul class="cat-list">${data.cats.map(c => `<li><i class="dot" style="background:${c.color}"></i>${esc(c.name)}<button class="link" data-rmcat="${c.id}">Remove</button></li>`).join("") || `<li class="muted" style="font-size:15px">None yet.</li>`}</ul>
     <button class="ghost" id="sNewCat" style="margin-top:8px">${IC.plus}New category</button>
+    ${installHelp()}
     <h3>Phone and computer</h3>
     <p class="muted" style="font-size:15px;margin:0 0 8px">Use the app on your phone and your computer? Make a transfer file on one and add it on the other. Your purchases, goals and essentials are combined, and nothing is counted twice.</p>
     <div class="actions" style="margin-top:0"><button class="ghost" id="sSend">Make transfer file</button><label class="ghost">Add transfer file<input type="file" id="sMerge" accept=".json,application/json" hidden></label></div>
@@ -1486,6 +1487,7 @@ function settingsDialog(){
   };
   $("#sNewCat").onclick = () => newCatDialog(() => settingsDialog());
   $("#sExport").onclick = () => saveFile(`budget-backup-${me.name}-${isoDay(new Date())}.json`, {app:"student-budget", version:1, name:me.name, data});
+  if ($("#sInstall")) $("#sInstall").onclick = installApp;
   $("#sSend").onclick = () => saveFile(`budget-transfer-${me.name}-${isoDay(new Date())}.json`, {app:"student-budget", kind:"transfer", version:2, name:me.name, made:Date.now(), data});
   $("#sMerge").onchange = async e => { const f = e.target.files[0]; e.target.value = ""; if (f) mergeFile(f); };
   $("#sImport").onchange = async e => {
@@ -1632,6 +1634,48 @@ drawUsers();
 function barColor(){ document.querySelector('meta[name="theme-color"]').content = getComputedStyle(root).getPropertyValue("--bg").trim(); }
 barColor();
 // offline copy for the website; the Android app already has every file inside it, so it skips this
-if ("serviceWorker" in navigator && location.protocol !== "file:" && location.hostname !== "appassets.androidplatform.net") navigator.serviceWorker.register("sw.js").catch(() => {});
+/* ---------- always the newest version ----------
+   updateViaCache "none" makes the browser fetch sw.js fresh on every check. When a new version takes over:
+   on the sign-in screen the page reloads at once; while someone is signed in it waits until they lock. */
+let updateReady = false;
+if ("serviceWorker" in navigator && location.protocol !== "file:" && location.hostname !== "appassets.androidplatform.net"){
+  const hadOld = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.register("sw.js", {updateViaCache: "none"}).then(reg => {
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) reg.update().catch(() => {}); });   // a window left open still gets updates
+  }).catch(() => {});
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if (!hadOld || updateReady) return;   // the very first install has nothing to swap
+    updateReady = true;
+    if (!me && !$("#dlg").open) location.reload();
+    else if (me) toast("A new version is ready. It switches on when you lock the app.", false);
+  });
+  $("#lock").addEventListener("click", () => { if (updateReady) location.reload(); });
+  $("#dlg").addEventListener("close", () => { if (updateReady && !me) location.reload(); });
+}
+
+/* ---------- install: its own window, plus a Desktop and Start menu shortcut ----------
+   Chrome, Edge and Brave offer this; it installs from whichever browser opened the page and always opens
+   the live site, so the shortcut never goes stale. */
+let installEvt = null;
+const installed = () => matchMedia("(display-mode: standalone)").matches || matchMedia("(display-mode: window-controls-overlay)").matches || navigator.standalone === true;
+const onIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+const inAndroidApp = location.hostname === "appassets.androidplatform.net";
+const installUI = () => { $("#installBtn").hidden = !installEvt || installed(); const s = $("#sInstall"); if (s) s.hidden = !installEvt || installed(); };
+addEventListener("beforeinstallprompt", e => { e.preventDefault(); installEvt = e; installUI(); });
+addEventListener("appinstalled", () => { installEvt = null; installUI(); toast("Installed. Open it from your Desktop or Start menu.", false); });
+async function installApp(){
+  const e = installEvt; if (!e) return;
+  installEvt = null; installUI();   // a prompt works once; the browser offers a fresh one if this is dismissed
+  e.prompt(); await e.userChoice.catch(() => {});
+}
+$("#installBtn").onclick = installApp;
+function installHelp(){
+  if (inAndroidApp) return "";
+  const text = installed() ? "You're using the installed app. It opens in its own window and updates itself."
+    : onIOS ? "On iPhone or iPad, open this page in Safari, tap Share, then Add to Home Screen. It then opens like an app and updates itself."
+    : "Install it to get its own window and a shortcut on your Desktop and Start menu. It always opens the newest version." + (installEvt ? "" : " If there's no Install button here, open this page in Chrome, Edge or Brave and choose Install from the browser's menu.");
+  return `<h3>Install</h3><p class="muted" style="font-size:15px;margin:0 0 8px">${text}</p>
+    <div class="actions" style="margin-top:0"><button class="ghost" id="sInstall"${installEvt && !installed() ? "" : " hidden"}>Install on this device</button></div>`;
+}
 navigator.storage?.persist?.().catch(() => {});   // ask the browser not to clear this app's data when space is low
 fetch("model.json").then(r => r.ok ? r.json() : Promise.reject()).then(m => { setModel(m); if (data) render(); }).catch(() => {});
