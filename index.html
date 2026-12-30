@@ -346,7 +346,8 @@ button.pill:hover{border-color:var(--line-strong)}
 .ranges button{border:0;background:none;color:var(--muted);font:inherit;font-size:14px;height:28px;padding:0 10px;border-radius:8px;transition:background-color .2s var(--ease),color .2s var(--ease)}
 .ranges button:hover{color:var(--ink)}
 .ranges button.on{background:var(--raised);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
-.badge{display:inline-flex;align-items:center;height:24px;padding:0 12px;border-radius:12px;background:linear-gradient(90deg,var(--accent),var(--glow));color:var(--on-accent);font-weight:500;font-size:13px;box-shadow:0 0 18px var(--glow-soft);animation:badge .6s 1.2s var(--ease) both}
+.badge{flex:none;white-space:nowrap;display:inline-flex;align-items:center;height:24px;padding:0 12px;border-radius:12px;background:linear-gradient(90deg,var(--accent),var(--glow));color:var(--on-accent);font-weight:500;font-size:13px;box-shadow:0 0 18px var(--glow-soft);animation:badge .6s 1.2s var(--ease) both}
+@media (max-width:600px){#sTitle{flex-wrap:wrap}#sTitle .ranges{flex:1 0 100%;margin-left:-10px}}   /* phones: the range buttons get their own row, so the badge keeps its shape */
 @keyframes badge{0%{opacity:0;transform:scale(.6)}70%{opacity:1;transform:scale(1.08)}100%{opacity:1;transform:scale(1)}}
 .chart{position:relative;margin-top:12px}
 .chart svg{width:100%;height:auto;display:block;overflow:visible}
